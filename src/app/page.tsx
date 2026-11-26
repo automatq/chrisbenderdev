@@ -9,6 +9,7 @@ import OpenSourceSection from "@/components/section/open-source-section";
 import ProjectsSection from "@/components/section/projects-section";
 import WorkSection from "@/components/section/work-section";
 import { GitHubActivity } from "@/components/ui/github-activity";
+import ProximitySidebar from "@/components/ui/proximity-sidebar";
 import { ArrowUpRight } from "lucide-react";
 import type { Metadata } from "next";
 import Intro from "@/components/intro/intro";
@@ -33,6 +34,25 @@ const GITHUB_USERNAME = new URL(DATA.contact.social.GitHub.url).pathname
 export const metadata: Metadata = {
   alternates: alternates("/"),
 };
+
+/* The minimap in the left margin. Every dash uses the same muted style and
+   the current section is drawn darker, rather than taking each heading's
+   level, since every section here is an h2. Ids match the sections below. */
+const minimapSections = [
+  { id: "hero", label: "Intro" },
+  { id: "about", label: "About" },
+  { id: "work", label: "Work Experience" },
+  ...(DATA.education.length > 0
+    ? [{ id: "education", label: "Education & Certifications" }]
+    : []),
+  { id: "skills", label: "Skills" },
+  { id: "github-activity", label: "GitHub Activity" },
+  ...(DATA.openSource.length > 0
+    ? [{ id: "open-source", label: "Open Source" }]
+    : []),
+  { id: "projects", label: "Client Work" },
+  { id: "contact", label: "Contact" },
+].map((section) => ({ ...section, kind: "section" as const }));
 
 const homepageGraph = graph([
   websiteNode(),
@@ -59,6 +79,11 @@ export default function Page() {
   return (
     <>
     <Intro title={DATA.name} tagline="Founder · Software engineer" />
+    {/* Hover-driven and needs the margin beside the column, so it only shows
+        on wide screens. */}
+    <div className="fixed inset-y-0 left-0 z-20 hidden xl:flex">
+      <ProximitySidebar sections={minimapSections} />
+    </div>
     <main className="min-h-dvh flex flex-col gap-14 relative">
       <JsonLd graph={homepageGraph} />
       <section id="hero">
