@@ -228,13 +228,12 @@ export default function Page() {
             <h2 className="text-xl font-bold">GitHub Activity</h2>
           </BlurFade>
           <BlurFade delay={BLUR_FADE_DELAY * 12}>
-            {/* Fetched in the visitor's browser. The accent and surface use the
-                theme tokens so the grid stays black and white like the rest
-                of the site, and the width fills the column instead of the
-                component's own fixed card width. */}
+            {/* Fetched in the visitor's browser. The squares keep the
+                component's default GitHub green, the one splash of colour on
+                the page; the surface uses the theme tokens, and the width
+                fills the column instead of the component's fixed card width. */}
             <GitHubActivity
               username={GITHUB_USERNAME}
-              accent="var(--foreground)"
               showMonths
               className="border bg-card dark:bg-card"
               style={{ width: "100%" }}
