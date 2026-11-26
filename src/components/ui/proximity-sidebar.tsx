@@ -20,7 +20,18 @@ type Side = "left" | "right"
 type SectionKind = "title" | "subtitle" | "section" | "body"
 type SectionLevel = 1 | 2 | 3 | 4 | 5 | 6
 
-/* Local change from the rare-ui original: a section's dash style comes only
+/* Local changes from the rare-ui original.
+
+   The current section is the last one whose top has passed a line
+   `activeOffset` pixels down the viewport, and that line slides to the top
+   edge at the start of the page and to the bottom edge at the end. The
+   original took whichever section was nearest a line 40% down the viewport,
+   which on a page of short sections marked the section after the one in view,
+   never reached the first or last section, and marked a different section
+   than the one just clicked. A clicked section also stays marked until the
+   reader scrolls, since the last sections can't scroll up to the line.
+
+   A section's dash style comes only
    from `kind` or `level` (default "body"). The original also read each
    section's heading tag from the DOM in an effect, which set state on every
    mount and is dropped here. */
@@ -49,6 +60,7 @@ type DashProps = {
 }
 
 type ProximitySidebarProps = {
+  /** Pixels below the top of the viewport where a section counts as reached. */
   activeOffset?: number
   className?: string
   sections: ProximitySection[]
@@ -189,7 +201,7 @@ const Dash = ({
 }
 
 const ProximitySidebar = ({
-  activeOffset = 0.4,
+  activeOffset = 96,
   className = "",
   side = "left",
   sections,
@@ -199,6 +211,9 @@ const ProximitySidebar = ({
   const dashRefs = useRef(new Map<string, HTMLButtonElement>())
   const pointerInside = useRef(false)
   const resetTimer = useRef<number | null>(null)
+  // The section a click just jumped to; scrolling only takes over again once
+  // the reader scrolls themselves, not while the smooth scroll is running.
+  const pinnedId = useRef<string | null>(null)
   const [activeId, setActiveId] = useState(sections[0]?.id)
 
   const sectionIds = useMemo(
@@ -267,6 +282,7 @@ const ProximitySidebar = ({
       })
 
       window.history.replaceState(null, "", `#${id}`)
+      pinnedId.current = id
       setActiveId(id)
       pulseDash(id)
     },
@@ -283,23 +299,29 @@ const ProximitySidebar = ({
     const updateActiveSection = () => {
       frame = 0
 
-      const anchorY = window.innerHeight * activeOffset
       let nextActiveId = sections[0]?.id
-      let shortestDistance = Number.POSITIVE_INFINITY
 
-      for (const section of sections) {
-        const element = getSectionElement(section.id)
-        if (!element) continue
+      if (pinnedId.current) {
+        nextActiveId = pinnedId.current
+      } else {
+        const root = document.documentElement
+        const scrollTop = window.scrollY
+        const viewHeight = window.innerHeight
+        const remaining = Math.max(
+          0,
+          root.scrollHeight - viewHeight - scrollTop
+        )
+        // Starts at the top edge so the first section is current at the top
+        // of the page, and sweeps to the bottom edge over the last screen so
+        // the final sections are reachable.
+        const line = Math.min(activeOffset, scrollTop)
+        const anchorY = line + Math.max(0, viewHeight - line - remaining)
 
-        const rect = element.getBoundingClientRect()
-        const containsAnchor = rect.top <= anchorY && rect.bottom >= anchorY
-        const distance = containsAnchor
-          ? 0
-          : Math.min(Math.abs(rect.top - anchorY), Math.abs(rect.bottom - anchorY))
-
-        if (distance < shortestDistance) {
-          shortestDistance = distance
-          nextActiveId = section.id
+        for (const section of sections) {
+          const element = getSectionElement(section.id)
+          if (element && element.getBoundingClientRect().top <= anchorY) {
+            nextActiveId = section.id
+          }
         }
       }
 
@@ -330,7 +352,21 @@ const ProximitySidebar = ({
 
     window.addEventListener("resize", scheduleUpdate)
 
+    // Input that means the reader is scrolling themselves releases a pin.
+    // pointerdown and keydown fire before the click that sets a new pin.
+    const releasePin = () => {
+      pinnedId.current = null
+    }
+    const intentEvents = ["wheel", "touchstart", "pointerdown", "keydown"]
+    for (const name of intentEvents) {
+      window.addEventListener(name, releasePin, { passive: true })
+    }
+
     return () => {
+      for (const name of intentEvents) {
+        window.removeEventListener(name, releasePin)
+      }
+
       if (frame) window.cancelAnimationFrame(frame)
 
       for (const parent of scrollParents) {
