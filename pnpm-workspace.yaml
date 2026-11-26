@@ -16,3 +16,13 @@ minimumReleaseAgeExclude:
   - '@next/swc-win32-x64-msvc@16.4.4'
   - eslint-config-next@16.4.4
   - next@16.4.4
+# Patched versions of transitive packages whose parents still pin a
+# vulnerable range. Drop each line once its parent depends on the fix itself:
+# mdx-bundler (toml 3 via remark-mdx-frontmatter 4, and uuid 9),
+# @tailwindcss/typography (postcss-selector-parser 6.0.x) and
+# @typescript-eslint/typescript-estree (minimatch before 11.0.1).
+overrides:
+  "mdx-bundler>remark-mdx-frontmatter": ^6.0.0
+  "mdx-bundler>uuid": ^11.1.1
+  "@tailwindcss/typography>postcss-selector-parser": ^6.1.5
+  "@typescript-eslint/typescript-estree>minimatch": ^11.0.1
