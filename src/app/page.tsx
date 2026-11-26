@@ -8,6 +8,7 @@ import ContactSection from "@/components/section/contact-section";
 import OpenSourceSection from "@/components/section/open-source-section";
 import ProjectsSection from "@/components/section/projects-section";
 import WorkSection from "@/components/section/work-section";
+import { GitHubActivity } from "@/components/ui/github-activity";
 import { ArrowUpRight } from "lucide-react";
 import type { Metadata } from "next";
 import Intro from "@/components/intro/intro";
@@ -25,6 +26,9 @@ import {
 } from "@/lib/structured-data";
 
 const BLUR_FADE_DELAY = 0.04;
+const GITHUB_USERNAME = new URL(DATA.contact.social.GitHub.url).pathname
+  .split("/")
+  .filter(Boolean)[0];
 
 export const metadata: Metadata = {
   alternates: alternates("/"),
@@ -193,15 +197,35 @@ export default function Page() {
           </div>
         </div>
       </section>
+      <section id="github-activity">
+        <div className="flex min-h-0 flex-col gap-y-4">
+          <BlurFade delay={BLUR_FADE_DELAY * 11}>
+            <h2 className="text-xl font-bold">GitHub Activity</h2>
+          </BlurFade>
+          <BlurFade delay={BLUR_FADE_DELAY * 12}>
+            {/* Fetched in the visitor's browser. The accent and surface use the
+                theme tokens so the grid stays black and white like the rest
+                of the site, and the width fills the column instead of the
+                component's own fixed card width. */}
+            <GitHubActivity
+              username={GITHUB_USERNAME}
+              accent="var(--foreground)"
+              showMonths
+              className="border bg-card dark:bg-card"
+              style={{ width: "100%" }}
+            />
+          </BlurFade>
+        </div>
+      </section>
       {DATA.openSource.length > 0 && (
       <section id="open-source">
-        <BlurFade delay={BLUR_FADE_DELAY * 11}>
+        <BlurFade delay={BLUR_FADE_DELAY * 13}>
           <OpenSourceSection />
         </BlurFade>
       </section>
       )}
       <section id="projects">
-        <BlurFade delay={BLUR_FADE_DELAY * 13}>
+        <BlurFade delay={BLUR_FADE_DELAY * 14}>
           <ProjectsSection />
         </BlurFade>
       </section>
